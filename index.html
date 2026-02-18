@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chat Bebas Real-Time</title>
+  <style>
+    body { background:#111; color:white; font-family:Arial; }
+    #chat { height:300px; overflow-y:scroll; border:1px solid white; padding:10px; margin-bottom:10px; }
+    input { margin:5px; }
+    button { margin:5px; }
+  </style>
+</head>
+<body>
+
+<h2>Forum Chat Real-Time</h2>
+<div id="chat"></div>
+
+<input id="username" placeholder="Nama">
+<input id="message" placeholder="Pesan">
+<button onclick="sendMessage()">Kirim</button>
+
+<script>
+const endpoint = "https://api.jsonbin.io/v3/b/6995953643b1c97be98839f1"; // contoh: https://api.jsonbin.io/v3/b/YOUR_BIN_ID
+const apiKey = "$2a$10$yJSsr9oSgQif7K6gMGxq4.rvxkj...9V9MhzVR5IHJ4eQWrEXlCv6"; // dapat dari akun JSONBin
+
+let messages = [];
+
+// Ambil pesan dari server
+async function fetchMessages() {
+  try {
+    const res = await fetch(endpoint + "/latest", {
+      headers: { "X-Master-Key": apiKey }
+    });
+    const data = await res.json();
+    messages = data.record || [];
+    updateChat();
+  } catch (e) { console.error(e); }
+}
+
+// Kirim pesan
+async function sendMessage() {
+  const username = document.getElementById("username").value.trim();
+  const message = document.getElementById("message").value.trim();
+  if(!username || !message) return;
+
+  messages.push({ username, message, time: Date.now() });
+  updateChat();
+
+  try {
+    await fetch(endpoint, {
+      method: "PUT", // update bin
+      headers: {
+        "Content-Type": "application/json",
+        "X-Master-Key": apiKey
+      },
+      body: JSON.stringify(messages)
+    });
+    document.getElementById("message").value = "";
+  } catch (e) { console.error(e); }
+}
+
+// Tampilkan chat
+function updateChat() {
+  const chat = document.getElementById("chat");
+  chat.innerHTML = "";
+  messages.forEach(m => {
+    chat.innerHTML += `<p><b>${m.username}</b>: ${m.message}</p>`;
+  });
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// Refresh chat setiap 3 detik
+setInterval(fetchMessages, 3000);
+fetchMessages();
+</script>
+
+</body>
+</html>
